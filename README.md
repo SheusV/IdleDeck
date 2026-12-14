@@ -6,6 +6,8 @@ O IdleDeck permite abrir vários jogos, manter perfis separados e alternar entre
 
 **Versão 0.2.4 experimental** · Windows 10 e 11 de 64 bits · Interface em português
 
+![IdleDeck com o Tibia Legends Idle aberto, a lista de perfis à esquerda e os indicadores de desempenho no topo](assets/idledeck.png)
+
 ## Baixar e executar
 
 1. No GitHub, clique em **Code → Download ZIP**.

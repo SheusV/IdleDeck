@@ -11,3 +11,5 @@
 !/src/*.css
 !/tests/
 !/tests/*.test.js
+!/assets/
+!/assets/idledeck.png
