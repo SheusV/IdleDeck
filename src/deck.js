@@ -83,6 +83,8 @@ function editor(){
 }
 function settings(){
   const box=make('div',undefined,'options')
+  box.append(button('Comparar CPU e RAM',()=>run('compare'),'Iniciar teste de dois minutos','primary'),
+    make('p','2 min na bandeja. Restaurar a janela cancela o teste.'))
   for(const [key,name] of [['keep','Keep Alive'],['restore','Restaurar sessões'],['energy','Evitar suspensão']]){
     box.append(button((state[key]?'✓ ':'○ ')+name,()=>run(key),name,state[key]?'teal':''))
   }

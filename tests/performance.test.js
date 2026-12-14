@@ -1,6 +1,20 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const {gameBounds,usage,powerControl}=require('../src/performance')
+test('Compara duas etapas sem contar aquecimento e trata coleta incompleta',()=>{
+  const read=require('../src/performance').compare()
+  for(let i=0;i<40;i++){
+    const v=i%20<3?99:i<20?2:1
+    const result=read({rawCPU:v,ram:v*350,parts:{Jogos:v}},3)
+    if(i===19)assert.equal(result.compact,true)
+    if(i<39)assert.equal(result.report,undefined)
+    else{
+      assert.match(result.report,/Normal — CPU 2.00% · RAM privada 700 MiB/)
+      assert.match(result.report,/Econômico — CPU 1.00% · RAM privada 350 MiB/)
+    }
+  }
+  assert.match(require('../src/performance').compare()({},10).report,/interrompida/)
+})
 test('Modo econômico preserva a proporção e não amplia janelas pequenas',()=>{
   const size={width:1532,height:776}
   assert.deepEqual(gameBounds(size,false,true),{x:252,y:56,width:640,height:360})

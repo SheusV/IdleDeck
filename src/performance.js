@@ -27,6 +27,26 @@ function usage(metrics,games,panel){
     privateKB+=m.memory.privateBytes??NaN
   }
   const detail=Object.entries(parts).map(([label,value])=>label+' '+value.toFixed(1)+'%').join(' · ')
-  return {cpu:total.toFixed(1),ram:Number.isFinite(privateKB)?Math.round(privateKB/1024):null,detail}
+  return {cpu:total.toFixed(1),rawCPU:total,parts,ram:Number.isFinite(privateKB)?Math.round(privateKB/1024):null,detail}
 }
-module.exports={powerControl,gameBounds,usage}
+function compare(){
+  const sets=[[],[]]
+  let stage=0,elapsed=0
+  return (sample,seconds)=>{
+    if(seconds>6||seconds<=0)return {report:'Medição interrompida por atraso na coleta. Tente novamente.'}
+    const before=elapsed
+    elapsed+=seconds
+    if(before>=9)sets[stage].push({...sample,seconds})
+    if(elapsed<60)return {}
+    if(stage===0){stage=1;elapsed=0;return {compact:true}}
+    const lines=sets.map((rows,i)=>{
+      const duration=rows.reduce((s,r)=>s+r.seconds,0)
+      const avg=f=>rows.reduce((s,r)=>s+f(r)*r.seconds,0)/duration
+      const ram=rows.some(r=>r.ram===null)?'indisponível':Math.round(avg(r=>r.ram))+' MiB'
+      const parts=Object.keys(rows[0].parts).map(k=>k+' '+avg(r=>r.parts[k]).toFixed(2)+'%').join(' · ')
+      return (i?'Econômico':'Normal')+' — CPU '+avg(r=>r.rawCPU).toFixed(2)+'% · RAM privada '+ram+'\n'+parts
+    })
+    return {report:lines.join('\n\n')+'\n\nConfira se a hunt progrediu. As preferências anteriores foram restauradas.'}
+  }
+}
+module.exports={powerControl,gameBounds,usage,compare}

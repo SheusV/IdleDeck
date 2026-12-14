@@ -8,6 +8,7 @@ const ui=path.join(__dirname,'deck.html')
 const views=new Map(),secured=new WeakSet()
 let win,tray,file,c,quitting=false,busy=false,timer
 let pending,paused=false,frontId
+let trial
 function flushSelection(){
   if(pending===undefined)return
   clearTimeout(pending)
@@ -46,7 +47,7 @@ function publish(){
 }
 function layout(){
   if(quitting||!win||win.isDestroyed())return
-  const bounds=gameBounds(win.getContentBounds(),c.collapsed,paused&&c.compact)
+  const bounds=gameBounds(win.getContentBounds(),c.collapsed,paused&&(trial?.compact??c.compact))
   const key=JSON.stringify(bounds)
   for(const entry of views.values()){
     if(entry.bounds===key)continue
@@ -114,20 +115,49 @@ function reconcile(old){
   }
   layout();publish()
 }
-function meters(){
-  if(paused||quitting)return
+function sample(){
   const metrics=app.getAppMetrics()
   const games=new Set()
   for(const {view} of views.values()){
     const wc=view.webContents
     if(!wc.isDestroyed()&&!wc.isCrashed())games.add(wc.getOSProcessId())
   }
-  send('meters',usage(metrics,games,win.webContents.getOSProcessId()))
+  return usage(metrics,games,win.webContents.getOSProcessId())
+}
+function meters(){
+  if(!paused&&!quitting)send('meters',sample())
+}
+function finish(detail){
+  clearInterval(trial.timer)
+  trial=null
+  restore()
+  layout()
+  dialog.showMessageBox(win,{message:'Comparação na bandeja',detail,buttons:['Fechar']})
+}
+function begin(){
+  if(!views.size||[...views.values()].some(v=>v.status!=='Aberto')){
+    send('notice','Aguarde o carregamento dos perfis antes de medir.');return
+  }
+  const read=require('./performance').compare()
+  trial={compact:false}
+  win.hide()
+  updateVisibility()
+  app.getAppMetrics()
+  let last=Date.now()
+  trial.timer=setInterval(()=>{
+    if(!trial||quitting)return
+    if(!paused||[...views.values()].some(v=>v.status!=='Aberto'))return finish('Coleta interrompida. Verifique a janela e as sessões.')
+    const now=Date.now(),r=read(sample(),(now-last)/1000)
+    last=now
+    if(r.compact){trial.compact=true;layout()}
+    if(r.report)finish(r.report)
+  },3000)
 }
 function updateVisibility(){
   if(quitting)return
   paused=win.isMinimized()||!win.isVisible()
-  if(c.compact)layout()
+  if(trial&&!paused){clearInterval(trial.timer);trial=null;send('notice','Teste interrompido ao restaurar a janela.')}
+  layout()
   if(paused){
     clearInterval(timer)
     timer=undefined
@@ -141,6 +171,8 @@ function updateVisibility(){
 function restore(){if(!win||quitting)return;win.show();if(win.isMinimized())win.restore();win.focus()}
 async function control(cmd,data){
   if(cmd==='quit'){app.quit();return}
+  if(trial)return false
+  if(cmd==='compare'){begin();return true}
   if(cmd==='tray'){win.hide();return}
   if(cmd==='open'&&views.has(data?.id)){select(data.id);return true}
   if(['back','forward','reload','home'].includes(cmd)){
@@ -220,6 +252,7 @@ async function start(){
   updateVisibility()
 }
 app.on('before-quit',()=>{
+  if(trial)clearInterval(trial.timer)
   flushSelection()
   quitting=true
   clearInterval(timer)

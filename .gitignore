@@ -11,5 +11,6 @@
 !/src/*.css
 !/tests/
 !/tests/*.test.js
+!/portable.ps1
 !/assets/
 !/assets/idledeck.png

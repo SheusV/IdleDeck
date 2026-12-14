@@ -9,7 +9,7 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   t.after(()=>fs.rmSync(folder,{recursive:true,force:true}))
   const app=new EventEmitter(),sessions=new Map(),loads=[],views=[],closed=[],cleared=[]
   let startup,handle,ui,state,confirm=0,blocked=false
-  let window,hidden=false,interval,scheduled,writes=0,resizes=0,reads=0
+  let time=0,report,window,hidden=false,interval,scheduled,writes=0,resizes=0,reads=0
   const registry=require('../src/registry')
   const tracked={...registry,save(...args){writes++;return registry.save(...args)}}
   Object.assign(app,{getPath:()=>folder,requestSingleInstanceLock:()=>true,getAppMetrics:()=>{reads++;return []},
@@ -33,17 +33,17 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
     show(){hidden=false;this.emit('show')}
     isDestroyed(){return false}
     getContentBounds(){return {width:1100,height:700}}
-    removeMenu(){}
+    removeMenu(){} focus(){}
     loadFile(f){ui.mainFrame={url:pathToFileURL(f).href}}
   }
   class View{
-    constructor({webPreferences:w}){this.webContents=new Contents();this.webContents.session=w.session;views.push(w)}
+    constructor({webPreferences:w}){this.webContents=new Contents();this.webContents.session=w.session;views.push(w); w.mock=this.webContents}
     setBounds(){resizes++}setBackgroundColor(){}
   }
   class Tray extends EventEmitter{setToolTip(){}setContextMenu(){}destroy(){}}
   const electron={app,BrowserWindow:Window,WebContentsView:View,Tray,ipcMain:{handle:(k,fn)=>handle=fn},
     Menu:{buildFromTemplate(){}},nativeImage:{createFromBitmap(){}},
-    dialog:{showMessageBox:async()=>({response:confirm}),showErrorBox:(title,msg)=>assert.fail(msg)},
+    dialog:{showMessageBox:async(_w,d)=>{report=d.detail;return {response:confirm}},showErrorBox:(title,msg)=>assert.fail(msg)},
     powerSaveBlocker:{start(){blocked=true;return 0},stop(){blocked=false},isStarted:()=>blocked},
     session:{fromPartition:key=>{
       if(!sessions.has(key))sessions.set(key,Object.assign(new EventEmitter(),{
@@ -54,7 +54,7 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
     }}}
   vm.runInNewContext(fs.readFileSync(path.join(dir,'desktop.js'),'utf8'),{
     require:id=>id==='electron'?electron:id==='./registry'?tracked:id.startsWith('.')?require(path.join(dir,id)):require(id),
-    __dirname:dir,Buffer,setInterval:fn=>interval=fn,clearInterval(){interval=null},
+    __dirname:dir,Buffer,Date:{now:()=>time},setInterval:fn=>interval=fn,clearInterval(){interval=null},
     setTimeout:fn=>scheduled=fn,clearTimeout(){scheduled=null}})
   await startup
   const act=(cmd,data)=>handle({sender:ui,senderFrame:ui.mainFrame},cmd,data)
@@ -90,6 +90,14 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   assert.equal(state.active,a)
   assert.equal(loads.length,2)
   assert.equal(closed.length,0)
+  for(const v of views)v.mock.emit('did-finish-load')
+  await act('compare')
+  assert.equal(hidden,true)
+  for(let i=0;i<40;i++){time+=3000;interval()}
+  assert.equal(hidden,false)
+  assert.match(report,/Econômico/)
+  assert.equal(state.compact,true)
+  assert.equal(loads.length,2)
   await act('energy')
   assert.equal(blocked,true)
   await act('remove',{id:a})
@@ -103,3 +111,5 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   assert.equal(closed.length,2)
   app.quit()
 })
+
+

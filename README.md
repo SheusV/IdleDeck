@@ -4,11 +4,29 @@
 
 O IdleDeck permite abrir vários jogos, manter perfis separados e alternar entre contas sem recarregar a página a cada troca. Cada perfil guarda a própria sessão no computador.
 
-**Versão 0.2.4 experimental** · Windows 10 e 11 de 64 bits · Interface em português
+**Versão 0.2.5-beta.1 experimental** · Windows 10 e 11 de 64 bits · Interface em português
+
+**[⬇ Baixar IdleDeck para Windows x64 (ZIP portátil, 163 MB)](https://github.com/SheusV/IdleDeck/releases/download/v0.2.5-beta.1/IdleDeck-0.2.5-beta.1-win-x64.zip)**
+
+[Notas da versão](https://github.com/SheusV/IdleDeck/releases/tag/v0.2.5-beta.1) · [Verificação SHA-256](https://github.com/SheusV/IdleDeck/releases/download/v0.2.5-beta.1/IdleDeck-0.2.5-beta.1-win-x64.zip.sha256)
 
 ![IdleDeck com o Tibia Legends Idle aberto, a lista de perfis à esquerda e os indicadores de desempenho no topo](assets/idledeck.png)
 
 ## Baixar e executar
+
+1. Abra [Releases](https://github.com/SheusV/IdleDeck/releases) e escolha a versão desejada.
+2. Em **Assets**, baixe o arquivo que termina em **win-x64.zip**.
+3. Clique com o botão direito no ZIP, escolha **Extrair Tudo** e abra **IdleDeck.exe** dentro da pasta extraída.
+
+O pacote Windows já inclui o Electron. Mantenha as DLLs e subpastas junto ao executável. Para criar um atalho, clique com o botão direito sobre o executável. As preferências continuam salvas no seu perfil do Windows.
+
+O executável desta beta ainda não tem assinatura digital. O Windows pode exibir um aviso do SmartScreen. Confira a origem do download e compare o resultado do comando abaixo com o arquivo SHA-256 da versão. Se o valor for diferente, não execute o arquivo.
+
+```powershell
+Get-FileHash .\IdleDeck-0.2.5-beta.1-win-x64.zip -Algorithm SHA256
+```
+
+## Alternativa pelo código-fonte
 
 1. No GitHub, clique em **Code → Download ZIP**.
 2. Clique com o botão direito no arquivo baixado e selecione **Extrair Tudo**. Escolha uma pasta onde você tenha permissão de escrita.
@@ -65,7 +83,7 @@ Excluir um perfil limpa os dados locais de navegação correspondentes. Excluir 
 
 ## Atualizar
 
-Selecione **Sair**, extraia a nova versão em outra pasta e execute **Iniciar.cmd**. As preferências e os perfis permanecem no diretório de dados do Windows.
+Selecione **Sair**, extraia a nova versão em outra pasta e abra **IdleDeck.exe** no pacote portátil ou **Iniciar.cmd** no código-fonte. As preferências e os perfis permanecem no diretório de dados do Windows.
 
 ## Desenvolvimento
 
@@ -78,3 +96,7 @@ node --test tests/*.test.js
 Os testes cobrem a configuração, o isolamento lógico dos perfis, a navegação permitida, o painel e a gestão de energia. Os testes de interface simulam o ambiente gráfico. A compatibilidade depende de cada jogo.
 
 O IdleDeck é independente dos jogos listados. As marcas pertencem aos respectivos titulares.
+
+## Diagnóstico opcional
+
+Com o jogo aberto, use **Configurações → Comparar CPU e RAM**. A janela fica na bandeja por aproximadamente dois minutos. O primeiro minuto usa a área normal e o segundo usa a área reduzida. Os primeiros nove segundos de cada etapa são descartados. A comparação mede os processos do aplicativo e não verifica a conexão nem o progresso do personagem. A medição é local, sem gravação de dados. Restaurar a janela antes do fim cancela o teste.
