@@ -1,0 +1,13 @@
+# Arquivos de desenvolvimento e dados locais
+*
+!/.gitignore
+!/README.md
+!/Iniciar.cmd
+!/package.json
+!/package-lock.json
+!/src/
+!/src/*.js
+!/src/*.html
+!/src/*.css
+!/tests/
+!/tests/*.test.js

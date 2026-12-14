@@ -1,0 +1,11 @@
+{
+  "name": "idledeck",
+  "version": "0.2.4",
+  "private": true,
+  "main": "src/desktop.js",
+  "scripts": {
+    "start": "Iniciar.cmd",
+    "test": "node --test tests/*.test.js"
+  }
+}
+

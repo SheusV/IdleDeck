@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>IdleDeck</title><link rel="stylesheet" href="deck.css"></head>
+<body>
+<aside>
+<div class="brand"><button id="collapse" title="Recolher ou expandir a barra lateral">☰</button><strong>Idle<span>Deck</span></strong></div>
+<div id="list"></div>
+<div id="tools"><button id="new" class="primary" title="Adicionar jogo">＋ Adicionar jogo</button>
+<button id="settings" title="Configurações">⚙　Configurações</button>
+<div id="actions"><button id="tray" title="Recolher à bandeja">↘　Bandeja</button><button id="quit" title="Sair do IdleDeck">Sair</button></div></div>
+</aside>
+<header>
+<button id="back" title="Voltar">←</button><button id="forward" title="Avançar">→</button>
+<button id="reload" title="Recarregar ou tentar novamente">↻</button><button id="home" title="Início do jogo">⌂</button>
+<div id="current"></div><div id="vitals"><span id="count"></span><small id="meters" title="Memória privada e CPU de todos os processos do IdleDeck"></small></div>
+<div role="status" id="notice" hidden></div>
+</header>
+<main><article>
+<div class="mark"><i></i><i></i><i></i></div>
+<small> IDLEDECK　 /　 0.2.4 </small>
+<h1 id="title">Escolha seu primeiro jogo</h1>
+<p id="intro">Cada perfil mantém o próprio login. Escolha um atalho ou adicione outro jogo pelo endereço.</p>
+<div id="picks"></div>
+<button id="custom">＋　Adicionar por URL</button>
+</article></main>
+<script src="deck.js"></script></body></html>
