@@ -9,7 +9,7 @@ test('Painel em DOM simulado: atalhos, formulário, conta extra e barra recolhid
     append(...nodes){this.children.push(...nodes)}
     replaceChildren(...nodes){this.children=nodes}
     setAttribute(){}
-    focus(){}
+    getContext(){return {clearRect(){},fillRect(){}}} focus(){}
     select(){}
     closest(){return this}
     scrollIntoView(){}
@@ -22,6 +22,7 @@ test('Painel em DOM simulado: atalhos, formulário, conta extra e barra recolhid
   let state=initial()
   const emit=()=>handlers.state({...state,states:Object.fromEntries(state.opened.map(id=>[id,'Aberto']))})
   const deck={on:(key,fn)=>handlers[key]=fn,run:async(cmd,data)=>{
+    if(cmd==='history')return {count:1,points:[1.2]}
     state=update(state,cmd,data);emit();return true
   }}
   vm.runInNewContext(read('deck.js'),{document,deck,URL,setTimeout,clearTimeout})
@@ -53,4 +54,12 @@ test('Painel em DOM simulado: atalhos, formulário, conta extra e barra recolhid
   assert.equal(state.games[1].url,'https://luxidle.com.br/jogar')
   handlers.meters({ram:302,cpu:'0.2'})
   assert.match(nodes.meters.textContent,/302 MiB/)
+  await nodes.monitor.onclick()
+  const canvas=nodes.list.find('canvas')
+  assert.equal(canvas.width,408)
+  assert.equal(nodes.list.find('select').children.length,4)
+  await nodes.monitor.onclick()
+  assert.equal(canvas.width,0)
+  assert.ok(nodes.list.find('section'))
 })
+
