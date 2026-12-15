@@ -43,12 +43,12 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   class Tray extends EventEmitter{setToolTip(){}setContextMenu(){}destroy(){}}
   const electron={app,BrowserWindow:Window,WebContentsView:View,Tray,ipcMain:{handle:(k,fn)=>handle=fn},
     Menu:{buildFromTemplate(){}},nativeImage:{createFromBitmap(){}},
-    dialog:{showMessageBox:async(_w,d)=>{report=d.detail;return {response:confirm}},showErrorBox:(title,msg)=>assert.fail(msg)},
+    dialog:{showSaveDialog:async()=>({filePath:path.join(folder,'out.csv')}),showMessageBox:async(_w,d)=>{report=d.detail;return {response:confirm}},showErrorBox:(title,msg)=>assert.fail(msg)},
     powerSaveBlocker:{start(){blocked=true;return 0},stop(){blocked=false},isStarted:()=>blocked},
     session:{fromPartition:key=>{
       if(!sessions.has(key))sessions.set(key,Object.assign(new EventEmitter(),{
         setPermissionRequestHandler(fn){this.ask=fn},setPermissionCheckHandler(fn){this.check=fn},
-        webRequest:{onBeforeRequest(){}},flushStorageData(){},clearData(){cleared.push(key)},clearAuthCache(){}
+        webRequest:{onBeforeRequest(filter,fn){this.filter=filter;this.fn=fn}},flushStorageData(){},clearData(){cleared.push(key)},clearAuthCache(){}
       }))
       return sessions.get(key)
     }}}
@@ -67,6 +67,11 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   for(const w of views){
     assert.ok(w.sandbox&&w.contextIsolation&&w.webSecurity&&!w.nodeIntegration&&!w.preload)
     assert.equal(w.session.check(),false)
+    const gate=w.session.webRequest
+    assert.equal(gate.filter.types.join(','),'mainFrame')
+    for(const [url,blocked] of [['https://jogo.example/play',false],['https://fora.example/',true]]){
+      gate.fn({resourceType:'mainFrame',url},result=>assert.equal(result.cancel,blocked))
+    }
     assert.equal(w.backgroundThrottling,false)
   }
   const initialWrites=writes,initialResizes=resizes
@@ -75,6 +80,10 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   t.diagnostic(JSON.stringify({writes:writes-initialWrites,resizes:resizes-initialResizes}))
   assert.equal(writes-initialWrites,1)
   assert.equal(resizes-initialResizes,0)
+  await act('limited')
+  assert.equal(state.limited,true)
+  await act('limited')
+  assert.equal(loads.length,2)
   await act('compact')
   const beforeHide=resizes
   await act('open',{id:a})
@@ -98,6 +107,24 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   assert.match(report,/Econômico/)
   assert.equal(state.compact,true)
   assert.equal(loads.length,2)
+  assert.equal(fs.readFileSync(path.join(folder,'ultima-comparacao.txt'),'utf8'),report)
+  await act('compactOthers')
+  const startSwitch=resizes
+  await act('open',{id:b})
+  assert.equal(resizes-startSwitch,2)
+  await act('open',{id:a})
+  await act('track')
+  const prevReads=reads
+  await act('tray')
+  time+=30000;interval()
+  assert.equal(reads,prevReads+1)
+  window.show()
+  assert.ok((await act('history',{minutes:15})).count>=1)
+  assert.equal(await act('export'),true)
+  const csv=fs.readFileSync(path.join(folder,'out.csv'),'utf8')
+  assert.match(csv,/economico;Total/)
+  assert.equal([a,b,'Primeira','Segunda','jogo.example'].some(item=>csv.includes(item)),false)
+  assert.equal(loads.length,2)
   await act('energy')
   assert.equal(blocked,true)
   await act('remove',{id:a})
@@ -111,5 +138,8 @@ test('Electron simulado: IPC, troca sem recarga, permissões, exclusão e bloque
   assert.equal(closed.length,2)
   app.quit()
 })
+
+
+
 
 

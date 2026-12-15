@@ -3,6 +3,10 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const {load,save,update,allowed}=require('./registry')
 const {powerControl,usage,gameBounds}=require('./performance')
+const {accounts,history}=require('./performance')
+const fs=require('node:fs')
+const log=history()
+let hiddenTimer,lastReport=''
 const power=powerControl(powerSaveBlocker)
 const ui=path.join(__dirname,'deck.html')
 const views=new Map(),secured=new WeakSet()
@@ -18,7 +22,8 @@ function flushSelection(){
 function select(id){
   if(c.active===id){publish();return}
   c.active=id
-  bringToFront()
+  if(c.compactOthers)layout()
+  else bringToFront()
   publish()
   clearTimeout(pending)
   pending=setTimeout(flushSelection,800)
@@ -47,9 +52,11 @@ function publish(){
 }
 function layout(){
   if(quitting||!win||win.isDestroyed())return
-  const bounds=gameBounds(win.getContentBounds(),c.collapsed,paused&&(trial?.compact??c.compact))
-  const key=JSON.stringify(bounds)
-  for(const entry of views.values()){
+  const size=win.getContentBounds()
+  for(const [id,entry] of views){
+    const small=paused?(trial?.compact??c.compact):(c.compactOthers&&id!==c.active)
+    const bounds=gameBounds(size,c.collapsed,small,!paused&&c.limited)
+    const key=JSON.stringify(bounds)
     if(entry.bounds===key)continue
     entry.view.setBounds(bounds)
     entry.bounds=key
@@ -75,7 +82,7 @@ function create(id){
     ses.setPermissionRequestHandler((_w,_p,reply)=>reply(false))
     ses.setPermissionCheckHandler(()=>false)
     ses.on('will-download',e=>e.preventDefault())
-    ses.webRequest.onBeforeRequest((d,done)=>done({cancel:d.resourceType==='mainFrame'&&!allowed(d.url,base)}))
+    ses.webRequest.onBeforeRequest({urls:['<all_urls>'],types:['mainFrame']},(d,done)=>done({cancel:d.resourceType==='mainFrame'&&!allowed(d.url,base)}))
   }
   const view=new WebContentsView({webPreferences:{session:ses,backgroundThrottling:!c.keep,contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,webviewTag:false,disableDialogs:true,navigateOnDragDrop:false}})
   const wc=view.webContents,entry={view,status:'Carregando'}
@@ -94,7 +101,7 @@ function create(id){
   })
   wc.on('did-start-loading',()=>set('Carregando'))
   wc.on('did-finish-load',()=>set('Aberto'))
-  wc.on('did-navigate-in-page',()=>{if(c.active===id&&!paused)publish()})
+  wc.on('did-navigate-in-page',(_event,_url,main)=>{if(main!==false&&c.active===id&&!paused)publish()})
   wc.on('did-fail-load',(_e,code,_desc,_url,main)=>{if(main&&code!==-3)set('Erro')})
   wc.on('render-process-gone',()=>set('Interrompido'))
   wc.on('unresponsive',()=>set('Sem resposta'))
@@ -117,12 +124,15 @@ function reconcile(old){
 }
 function sample(){
   const metrics=app.getAppMetrics()
-  const games=new Set()
-  for(const {view} of views.values()){
+  const pids=new Map()
+  for(const [id,{view}] of views){
     const wc=view.webContents
-    if(!wc.isDestroyed()&&!wc.isCrashed())games.add(wc.getOSProcessId())
+    if(!wc.isDestroyed()&&!wc.isCrashed())pids.set(id,wc.getOSProcessId())
   }
-  return usage(metrics,games,win.webContents.getOSProcessId())
+  const result=usage(metrics,new Set(pids.values()),win.webContents.getOSProcessId())
+  result.profiles=accounts(metrics,pids)
+  if(!trial&&views.size)log.add(Date.now(),paused?(c.compact?'economico':'bandeja'):'janela',result)
+  return result
 }
 function meters(){
   if(!paused&&!quitting)send('meters',sample())
@@ -130,6 +140,9 @@ function meters(){
 function finish(detail){
   clearInterval(trial.timer)
   trial=null
+  lastReport=detail
+  try{fs.writeFileSync(path.join(app.getPath('userData'),'ultima-comparacao.txt'),detail,'utf8')}
+  catch{detail+='\nNão foi possível salvar o resumo local.'}
   restore()
   layout()
   dialog.showMessageBox(win,{message:'Comparação na bandeja',detail,buttons:['Fechar']})
@@ -155,6 +168,8 @@ function begin(){
 }
 function updateVisibility(){
   if(quitting)return
+  clearInterval(hiddenTimer)
+  hiddenTimer=undefined
   paused=win.isMinimized()||!win.isVisible()
   if(trial&&!paused){clearInterval(trial.timer);trial=null;send('notice','Teste interrompido ao restaurar a janela.')}
   layout()
@@ -162,6 +177,7 @@ function updateVisibility(){
     clearInterval(timer)
     timer=undefined
     flushSelection()
+    if(c.track&&!trial&&views.size)hiddenTimer=setInterval(()=>{if(paused&&!quitting&&!trial)sample()},30000)
   }else if(timer===undefined){
     publish()
     meters()
@@ -172,6 +188,26 @@ function restore(){if(!win||quitting)return;win.show();if(win.isMinimized())win.
 async function control(cmd,data){
   if(cmd==='quit'){app.quit();return}
   if(trial)return false
+  if(cmd==='history'){
+    const id=data?.id||null
+    if(id&&!views.has(id))return false
+    return log.summary(Date.now(),[15,60,1440].includes(data?.minutes)?data.minutes:60,id)
+  }
+  if(cmd==='report'){
+    if(!lastReport){
+      try{lastReport=fs.readFileSync(path.join(app.getPath('userData'),'ultima-comparacao.txt'),'utf8').slice(0,2500)}
+      catch{send('notice','Execute Comparar CPU e RAM primeiro.');return false}
+    }
+    dialog.showMessageBox(win,{message:'Última comparação',detail:lastReport,buttons:['Fechar']})
+    return true
+  }
+  if(cmd==='export'){
+    const result=await dialog.showSaveDialog(win,{title:'Exportar histórico sem nomes ou URLs',defaultPath:'IdleDeck-consumo.csv',filters:[{name:'CSV',extensions:['csv']}]})
+    if(result.canceled||!result.filePath)return false
+    await fs.promises.writeFile(result.filePath,log.csv(Date.now()),'utf8')
+    send('notice','Histórico exportado sem nomes ou endereços.')
+    return true
+  }
   if(cmd==='compare'){begin();return true}
   if(cmd==='tray'){win.hide();return}
   if(cmd==='open'&&views.has(data?.id)){select(data.id);return true}
@@ -252,6 +288,7 @@ async function start(){
   updateVisibility()
 }
 app.on('before-quit',()=>{
+  clearInterval(hiddenTimer)
   if(trial)clearInterval(trial.timer)
   flushSelection()
   quitting=true

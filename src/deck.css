@@ -33,6 +33,15 @@ button.primary:hover:not(:disabled){background:#92efd4}
 .slim #list,.slim #tools{padding:10px}
 .slim #list button,.slim #tools button{display:block;text-align:center;width:40px;height:40px;padding:0;margin:0 0 6px;font-weight:bold}
 .slim .active{background:#21453e;color:var(--accent)}
+.meterCard{background:#111820;border:1px solid #334153;border-radius:10px;padding:10px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);font-variant-numeric:tabular-nums}
+.meterCard strong{color:var(--accent);font-size:16px}
+.meterCard canvas{display:block;width:100%;height:49px}
+.times{display:flex;gap:3px;background:#0c1119;border-radius:6px;padding:3px}
+.times button{flex:1;font-size:12px;padding:6px 1px;text-align:center}
+.timeOn{background:#22443d;color:var(--accent)}
+.stat{display:grid;grid-template-columns:32px 1fr 1fr;text-align:right;font-size:12px;margin:4px 0}
+.stat b{text-align:left}
+.performance>button{width:100%;margin-top:4px}
 form,.options{background:#1b2431;border:1px solid #324052;border-radius:10px;padding:10px;margin:8px 0}
 form label{display:block;font-size:12px;color:#c4d1df;margin-bottom:10px}
 input{display:block;padding:9px;margin-top:5px;width:100%;background:#0e141d;border:1px solid #384558;font-size:14px;color:white}
@@ -42,6 +51,8 @@ select{width:100%;border:1px solid #384558;border-radius:7px;padding:8px;backgro
 .options p,#list p{font-size:13px;line-height:1.5;color:var(--sub);margin:10px 7px}
 #notice{position:absolute;inset:3px 6px;background:#382c23;color:#ffe2bd;border:1px solid #805537;border-radius:8px;padding:5px 12px;align-content:center;font-size:13px;cursor:pointer}
 main{background:radial-gradient(ellipse at 55% 36%,#14272a 0,transparent 65%),var(--bg);display:grid;overflow:auto}
+.playing main{background:#0a0e14}
+.playing article{display:none}
 article{margin:auto;width:min(92%,660px);padding:20px}
 article small{letter-spacing:2px;color:var(--accent);font-weight:600}
 h1{font-size:clamp(28px,3.1vw,40px);letter-spacing:-1.4px;margin:14px 0 8px}

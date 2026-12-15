@@ -22,9 +22,13 @@ function gameAddress(url){
   return normalized==='https://tibialegends.net/'?'https://play.tibialegends.net/':normalized
 }
 function initial(){
-  return {schemaVersion:1,games:[],profiles:[],opened:[],active:null,collapsed:false,energy:false,keep:true,restore:true,compact:false}
+  return {schemaVersion:1,games:[],profiles:[],opened:[],active:null,collapsed:false,energy:false,keep:true,restore:true,compact:false,track:false,compactOthers:false,limited:false}
 }
 function check(c){
+  for(const flag of ['track','compactOthers','limited']){
+    if(c[flag]===undefined)c[flag]=false
+    if(typeof c[flag]!=='boolean')throw Error('Preferência de desempenho inválida.')
+  }
   if(c.compact===undefined)c.compact=false
   if(typeof c.compact!=='boolean')throw Error('Opção de exibição inválida.')
   const fail=()=>{throw Error('Configuração inconsistente.')}
@@ -84,7 +88,7 @@ function update(current,cmd,d={}){
       })
       break
     }
-    case 'compact':case 'collapsed':case 'restore':case 'energy':case 'keep':c[cmd]=!c[cmd];break
+    case 'limited':case 'track':case 'compactOthers':case 'compact':case 'collapsed':case 'restore':case 'energy':case 'keep':c[cmd]=!c[cmd];break
     default:throw Error('Comando inválido.')
   }
   return check(c)
@@ -118,3 +122,4 @@ function load(file){
   return c
 }
 module.exports={initial,update,check,save,load,address,allowed}
+

@@ -17,7 +17,8 @@ test('Compara duas etapas sem contar aquecimento e trata coleta incompleta',()=>
 })
 test('Modo econômico preserva a proporção e não amplia janelas pequenas',()=>{
   const size={width:1532,height:776}
-  assert.deepEqual(gameBounds(size,false,true),{x:252,y:56,width:640,height:360})
+  assert.deepEqual(gameBounds(size,false,true),{x:572,y:236,width:640,height:360})
+  assert.deepEqual(gameBounds(size,false,false,true),{x:412,y:146,width:960,height:540})
   assert.deepEqual(gameBounds(size,false,false),{x:252,y:56,width:1280,height:720})
   assert.equal(gameBounds({width:450,height:200},true,true).width,388)
 })
@@ -38,4 +39,38 @@ test('Bloqueio de suspensão somente com perfil aberto',()=>{
   control(true,2)
   assert.equal(count,1)
   assert.equal(control(false,2),false)
+})
+const {accounts,history}=require('../src/performance')
+test('Perfis distintos e processos compartilhados ficam separados',()=>{
+  const data=[1,2].map(pid=>({pid,cpu:{percentCPUUsage:pid},memory:{privateBytes:pid*1024}}))
+  const out=accounts(data,new Map([['a',1],['b',1],['c',2],['d',0]]))
+  assert.deepEqual(out,{a:{shared:true},b:{shared:true},c:{cpu:2,ram:2}})
+  delete data[1].memory.privateBytes
+  assert.equal(accounts(data,new Map([['c',2]])).c.ram,null)
+})
+test('Médias e picos por conta respeitam os filtros e a privacidade',()=>{
+  const h=history()
+  for(const time of [0,1000,30000,930000]){
+    const n=time/30000
+    h.add(time,'janela',{rawCPU:n+1,ram:200,profiles:{privado:{cpu:n,ram:n||null},outro:{shared:true}}})
+  }
+  const stats=h.summary(930000,60,'privado')
+  assert.equal(stats.count,3)
+  assert.equal(stats.ram.mean,16)
+  assert.equal(stats.cpu.peak,31)
+  assert.equal(h.summary(930000,15,null).count,1)
+  assert.equal(h.summary(930000,60,'outro').count,0)
+  const csv=h.csv(930000)
+  assert.equal(csv.includes('privado'),false)
+  assert.equal(csv.includes('outro'),false)
+  assert.equal(csv.includes('Conta 1'),true)
+})
+test('Histórico limitado a 24 horas e reinício de relógio',()=>{
+  const h=history(),v={rawCPU:1,ram:256,profiles:{}}
+  for(let i=0;i<=3000;i++)h.add(i*30000,'janela',v)
+  assert.equal(h.summary(90000000,1440).count,2880)
+  assert.equal(h.summary(90000000,1440).points.length,60)
+  assert.equal(h.summary(180000000,1440).count,0)
+  h.add(100,'janela',v)
+  assert.equal(h.summary(100,1440).count,1)
 })

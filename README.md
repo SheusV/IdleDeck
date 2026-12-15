@@ -4,15 +4,17 @@
 
 O IdleDeck permite abrir vários jogos, manter perfis separados e alternar entre contas sem recarregar a página a cada troca. Cada perfil guarda a própria sessão no computador.
 
-**Versão 0.2.5-beta.1 experimental** · Windows 10 e 11 de 64 bits · Interface em português
+**Versão de teste 0.2.6-beta.1** · Windows 10 e 11 de 64 bits · Interface em português
 
-**[⬇ Baixar IdleDeck para Windows x64 (ZIP portátil, 163 MB)](https://github.com/SheusV/IdleDeck/releases/download/v0.2.5-beta.1/IdleDeck-0.2.5-beta.1-win-x64.zip)**
+Para testar esta versão, use **Code → Download ZIP** na branch de testes, extraia a pasta e execute **Iniciar.cmd**. Para criar o executável portátil em Windows, execute `./portable.ps1` no PowerShell a partir da raiz do projeto. O ZIP será gerado em `dist`.
+
+**[⬇ Versão anterior 0.2.5 Beta 1 para Windows x64 (ZIP portátil, 163 MB)](https://github.com/SheusV/IdleDeck/releases/download/v0.2.5-beta.1/IdleDeck-0.2.5-beta.1-win-x64.zip)**
 
 [Notas da versão](https://github.com/SheusV/IdleDeck/releases/tag/v0.2.5-beta.1) · [Verificação SHA-256](https://github.com/SheusV/IdleDeck/releases/download/v0.2.5-beta.1/IdleDeck-0.2.5-beta.1-win-x64.zip.sha256)
 
 ![IdleDeck com o Tibia Legends Idle aberto, a lista de perfis à esquerda e os indicadores de desempenho no topo](assets/idledeck.png)
 
-## Baixar e executar
+## Baixar e executar a versão publicada
 
 1. Abra [Releases](https://github.com/SheusV/IdleDeck/releases) e escolha a versão desejada.
 2. Em **Assets**, baixe o arquivo que termina em **win-x64.zip**.
@@ -97,6 +99,21 @@ Os testes cobrem a configuração, o isolamento lógico dos perfis, a navegaçã
 
 O IdleDeck é independente dos jogos listados. As marcas pertencem aos respectivos titulares.
 
+## Monitor de desempenho da v0.2.6
+
+Para uma conta visível, experimente **Configurações → Jogo em 960 × 540**. O jogo fica centralizado e a área de desenho diminui em janelas grandes. Essa opção preserva a proporção da área disponível, sem ampliar janelas pequenas. O espaço adicional fica escuro. Desative se o jogo ocultar controles. O efeito sobre a CPU depende de como cada site desenha a cena. A comparação de dois minutos avalia apenas os modos na bandeja.
+
+Abaixo de cada conta aberta, a barra lateral mostra CPU e memória privada do processo principal da página. Se o processo atender a mais de um perfil, o painel indica o compartilhamento. A soma das contas pode ser menor que o total, que inclui também processos auxiliares, a interface e a parte gráfica.
+
+Abra **Desempenho**, selecione o aplicativo ou uma conta e escolha **15 min**, **1 h** ou **24 h**. A média e o pico usam as leituras disponíveis nesse intervalo. O gráfico mostra até 60 amostras recentes de CPU em ordem cronológica, sem representar o tempo entre elas. Passe o mouse sobre ele para conferir a escala.
+
+O histórico fica em memória durante a execução, limitado a 2.880 amostras. O painel atualiza a cada 3 segundos e guarda uma amostra a cada 30 segundos enquanto houver sessões abertas. Para continuar a coleta com a janela minimizada, ative **Medir na bandeja**. A comparação de dois minutos tem coleta separada.
+
+**Exportar histórico CSV** salva os intervalos relativos, o modo da janela, a CPU e a memória do aplicativo e dos perfis com processo individual. Os perfis recebem números no arquivo, sem nomes, URLs ou identificadores internos.
+
+Em **Configurações**, a opção experimental **Reduzir outras contas** limita a área de desenho dos jogos atrás do perfil selecionado a até 640 × 360 quando o aplicativo está visível. A opção começa desligada. Confira o progresso nos jogos antes de usar por períodos longos.
+
 ## Diagnóstico opcional
 
-Com o jogo aberto, use **Configurações → Comparar CPU e RAM**. A janela fica na bandeja por aproximadamente dois minutos. O primeiro minuto usa a área normal e o segundo usa a área reduzida. Os primeiros nove segundos de cada etapa são descartados. A comparação mede os processos do aplicativo e não verifica a conexão nem o progresso do personagem. A medição é local, sem gravação de dados. Restaurar a janela antes do fim cancela o teste.
+Com o jogo aberto, use **Configurações → Comparar CPU e RAM**. A janela fica na bandeja por aproximadamente dois minutos. O primeiro minuto usa a área normal e o segundo usa a área reduzida. Os primeiros nove segundos de cada etapa são descartados. A comparação mede os processos do aplicativo e não verifica a conexão nem o progresso do personagem. O resumo mais recente fica em `%APPDATA%\idledeck\ultima-comparacao.txt`. Consulte-o em **Desempenho → Última comparação**. Restaurar a janela antes do fim cancela o teste.
+
